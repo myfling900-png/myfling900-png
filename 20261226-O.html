@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POPBOUND.FUN · Connecting NFTs and Meme Coins</title>
+<style>
+  :root {
+    --bg: #f5f6fa; --card: #ffffff; --text: #1c2030; --muted: #6b7185; --line: #e3e6ef;
+    --accent: #5b5bf0; --accent-text: #ffffff; --ok: #1f9d55; --err: #d33a3a; --warn: #b7791f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12141c; --card: #1b1e2a; --text: #e7e9f2; --muted: #9096ab; --line: #2b3040;
+      --accent: #7c7cff; --accent-text: #10121a; --ok: #46c27c; --err: #ff6b6b; --warn: #e0a84a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.55 -apple-system, "Segoe UI", Arial, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 8px 0 16px; }
+  h1 { font-size: 20px; margin: 0; }
+  .slogan { margin: 2px 0; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; word-break: break-all; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--text);
+    padding: 8px 14px; border-radius: 8px; }
+  button.primary, nav button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .card h3 { margin: 0 0 2px; font-size: 17px; }
+  .intro { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; border-left: 4px solid var(--accent); }
+  .intro p { margin: 0; max-width: 68ch; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--bg); color: var(--muted); border: 1px solid var(--line); margin-left: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 20px; margin-top: 10px; }
+  .row { display: flex; flex-direction: column; min-width: 0; }
+  .row .k { color: var(--muted); font-size: 12px; }
+  .row .v { word-break: break-all; }
+  .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .desc { margin-top: 10px; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+  .actions { margin-top: 12px; display: flex; gap: 8px; }
+  .pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0; color: var(--muted); }
+  label { display: block; margin: 12px 0 4px; font-weight: 600; }
+  label small { font-weight: 400; color: var(--muted); }
+  input, textarea { width: 100%; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 11px; }
+  textarea { min-height: 90px; resize: vertical; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .hint.warn { color: var(--warn); }
+  .hint.err { color: var(--err); }
+  .hint.ok { color: var(--ok); }
+  #status { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 92vw; z-index: 99;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; display: none;
+    box-shadow: 0 6px 24px rgba(0,0,0,.2); word-break: break-word; }
+  #status.err { border-color: var(--err); color: var(--err); }
+  #status.ok { border-color: var(--ok); color: var(--ok); }
+  dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text);
+    width: min(720px, 94vw); padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,.5); }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 12px; }
+  .box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .box h4 { margin: 0 0 4px; }
+  .empty { text-align: center; color: var(--muted); padding: 32px 0; }
+  .result { border: 1px solid var(--ok); border-radius: 10px; padding: 12px; margin-top: 14px; }
+  summary { cursor: pointer; font-size: 17px; font-weight: 700; }
+  details h4 { margin: 18px 0 4px; }
+  details p, details li { max-width: 75ch; }
+  details li { margin: 6px 0; }
+  footer { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 12px; text-align: center; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>POPBOUND.FUN</h1>
+      <div class="slogan">Give NFTs Liquidity. Give Meme Coins Real Substance.</div>
+      <div class="sub">Sepolia Testnet · Contract <a id="contractLink" target="_blank" rel="noopener"></a></div>
+    </div>
+    <div>
+      <span id="acct" class="sub"></span>
+      <button id="btnConnect" class="primary">Connect Wallet</button>
+    </div>
+  </header>
+
+  <div class="card intro">
+    <p>An open platform that connects NFT projects with Meme Coins through token issuance and two-way exchanges. Currently on the Sepolia Testnet: all tokens and NFTs are test assets.</p>
+    <button id="btnLearn">How it works</button>
+  </div>
+
+  <nav>
+    <button data-tab="list" class="active">Projects</button>
+    <button data-tab="create">Create Meme Coin</button>
+    <button data-tab="about">About &amp; Guide</button>
+  </nav>
+
+  <section id="tab-about" hidden>
+    <details class="card" open><summary>About</summary>
+      <p>POPBOUND.FUN is an open platform that connects NFT projects with Meme Coins through token issuance and two-way exchanges.</p>
+      <p>We aim to explore a new approach to addressing two common challenges in the crypto ecosystem: insufficient liquidity for NFT projects and the lack of meaningful underlying connections or content behind many Meme Coins.</p>
+      <p>Through this platform, any eligible NFT holder can create a Meme Coin linked to an NFT project and establish a two-way exchange mechanism between the NFTs and their corresponding Meme Coin.</p>
+      <p><strong>Our Core Principles</strong></p>
+      <ul>
+        <li><strong>Bring Liquidity to NFTs:</strong> NFT holders can deposit their NFTs into the corresponding Vault and receive Meme Coins. The liquidity of the Meme Coin can, in turn, help provide liquidity to the entire NFT project.</li>
+        <li><strong>Give Meme Coins Real Substance:</strong> Each Meme Coin can be created with a customized NFT contract project linked to it in advance.</li>
+        <li><strong>Enable Two-Way Exchanges:</strong> Users can exchange NFTs for Meme Coins and Meme Coins for NFTs.</li>
+        <li><strong>Open and Independent:</strong> Anyone who meets the requirements can create a project. Each Meme Coin project has its own independent exchange Vault, operating separately from all other projects.</li>
+      </ul>
+      <p>POPBOUND.FUN aims to establish a new connection between NFTs and Meme Coins through a simple and transparent mechanism, addressing insufficient NFT liquidity and the lack of meaningful connections behind Meme Coins.</p>
+    </details>
+
+    <details class="card"><summary>How It Works</summary>
+      <h4>1. Create a Meme Coin</h4>
+      <p>Anyone holding at least one eligible ERC-721 NFT can create one or more Meme Coins linked to that NFT project. The NFT contract must support both the ERC-721 interface (checked via ERC-165) and the ERC-721 Metadata interface.</p>
+      <p>The following information is required when creating a Meme Coin:</p>
+      <ul>
+        <li>NFT Contract Address</li>
+        <li>NFT Project Name</li>
+        <li>Total NFT Supply</li>
+        <li>Meme Coin Name</li>
+        <li>Meme Coin Symbol</li>
+      </ul>
+      <p>A new Meme Coin can be created for the same NFT project no more than once every 10 days.</p>
+
+      <h4>2. Meme Coin Supply and Distribution</h4>
+      <p>When a Meme Coin project is created, its total supply is determined by the following formula:</p>
+      <p><strong>Total Meme Coin Supply = N × 20,000,000</strong></p>
+      <p>Where N represents the total NFT supply declared by the creator.</p>
+      <p><strong>Initial Distribution:</strong></p>
+      <ul>
+        <li><strong>50%</strong> is allocated to the creator and transferred directly to the creator's wallet address.</li>
+        <li><strong>50%</strong> is deposited into the project's dedicated Vault, exclusively for NFT and Meme Coin exchanges.</li>
+      </ul>
+      <p>The entire token supply is minted at the time of creation. Once issued, the total supply is permanently fixed and cannot be increased or reduced through additional minting or burning.</p>
+
+      <h4>3. Two-Way NFT and Meme Coin Exchanges</h4>
+      <p>The platform uses a fixed exchange ratio:</p>
+      <ul>
+        <li>Deposit <strong>1 NFT</strong> to receive <strong>10,000,000 corresponding Meme Coins</strong>.</li>
+        <li>Pay <strong>10,000,000 corresponding Meme Coins</strong> to redeem <strong>1 NFT</strong> from the project.</li>
+      </ul>
+      <p>The exchange ratio is fixed and does not change according to market prices, NFT Token IDs, or other factors.</p>
+      <p>The protocol charges no exchange fees.</p>
+
+      <h4>4. Create a Meme Coin/ETH Liquidity Pool on Uniswap</h4>
+      <p>Creators should establish a Meme Coin/ETH liquidity pool on Uniswap to provide liquidity for both the Meme Coin and its associated NFT project.</p>
+      <p>Although this operation takes place outside POPBOUND.FUN, it is a crucial part of the overall project.</p>
+      <p>A Meme Coin project is only meaningful when it has sufficient market liquidity. Therefore, we recommend that the liquidity pool contain Meme Coins equivalent to at least <strong>10% of the token's total supply</strong>.</p>
+    </details>
+
+    <details class="card"><summary>Important Rules</summary>
+      <h4>1. Each NFT Must Correspond to Its Own Meme Coin</h4>
+      <p>Each Meme Coin can only be used to redeem NFTs from the NFT project to which it was originally linked.</p>
+      <p>NFTs, Meme Coins, and Vault assets belonging to different NFT projects, as well as different Meme Coin projects created for the same NFT project, remain completely independent and cannot be mixed or shared.</p>
+
+      <h4>2. NFTs Are Treated as Fungible Assets</h4>
+      <p>Within the same NFT project, all NFTs are treated as interchangeable assets. The protocol does not distinguish between Token IDs, rarity, or other individual attributes.</p>
+      <p>Therefore, when redeeming an NFT with Meme Coins, the system will return an available NFT from the corresponding Vault. There is no guarantee that users will receive the exact NFT they originally deposited.</p>
+
+      <h4>3. Exchange Quantity Limits</h4>
+      <ul>
+        <li>Users can deposit or redeem between <strong>1 and 20 NFTs</strong> per transaction.</li>
+        <li>Each operation can process a maximum of <strong>20 NFTs</strong>.</li>
+        <li>NFT redemption is unavailable when the corresponding Vault does not hold a sufficient number of NFTs.</li>
+      </ul>
+
+      <h4>4. Meme Coins Are Reused</h4>
+      <p>When users redeem NFTs with Meme Coins, the paid Meme Coins are returned to the corresponding project's Vault rather than being burned.</p>
+      <p>As a result, NFTs and Meme Coins held in the Vault can continue to be used for subsequent exchanges.</p>
+    </details>
+
+    <details class="card"><summary>Important Information Before Participating</summary>
+      <h4>1. Verify Project Information Independently</h4>
+      <p>The NFT name and total NFT supply (N) entered by the creator are self-declared project information. The protocol does not verify their accuracy or authenticity.</p>
+      <p>Participants should independently check the NFT project information using its NFT contract address and verify that the information provided by the creator is accurate.</p>
+
+      <h4>2. Check the Number of NFTs in the Vault</h4>
+      <p>The availability of NFT redemption depends on the actual number of NFTs currently held in the corresponding Vault.</p>
+      <p>Please make sure the Vault holds a sufficient number of NFTs before initiating a redemption.</p>
+
+      <h4>3. Be Aware of Meme Coin Market Liquidity</h4>
+      <p>The fixed exchange ratio between NFTs and Meme Coins does not represent the Meme Coin's market price on Uniswap or other trading platforms.</p>
+      <p>The market price of a Meme Coin is determined by market trading activity and may differ significantly from the quantity relationship established by the fixed exchange ratio.</p>
+      <p>Creators should establish a Uniswap liquidity pool for their Meme Coins as soon as possible.</p>
+      <p>We recommend creating a Meme Coin/ETH liquidity pool with Meme Coins representing at least <strong>10% of the token's total supply</strong>.</p>
+
+      <h4>4. Participate at Your Own Risk</h4>
+      <p>Before participating, carefully verify the NFT contract address, Meme Coin contract address, Vault status, and liquidity pool information.</p>
+      <p>Digital asset transactions involve risks. Please exercise caution and participate only after considering your own circumstances.</p>
+    </details>
+
+    <details class="card"><summary>Current Project Status (Testnet)</summary>
+      <p>POPBOUND.FUN is currently deployed and operating on the <strong>Ethereum Sepolia Testnet</strong>.</p>
+      <p>NFT project teams, Meme Coin creators, and all interested users are welcome to participate in testing and provide feedback and suggestions for improvement.</p>
+      <p>All tokens and NFTs on the current test environment are test assets and do not represent Ethereum Mainnet assets.</p>
+    </details>
+
+    <details class="card"><summary>Useful Links</summary>
+      <ul>
+        <li><strong>Sepolia Etherscan:</strong> <a target="_blank" rel="noopener" href="https://sepolia.etherscan.io/">https://sepolia.etherscan.io/</a><br>Explore on-chain data related to NFTs, Meme Coins, and Vaults. Verify contract addresses, asset balances, and transaction records.</li>
+        <li><strong>Uniswap:</strong> <a target="_blank" rel="noopener" href="https://app.uniswap.org/">https://app.uniswap.org/</a><br>Create Meme Coin liquidity pools, trade tokens, and check market prices.</li>
+        <li><strong>NFTs2Me:</strong> <a target="_blank" rel="noopener" href="https://nfts2me.com/">https://nfts2me.com/</a><br>Create NFT Collections and explore relevant NFT contract information.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="tab-list">
+    <div id="list"></div>
+    <div class="pager">
+      <button id="prev">Previous</button>
+      <span id="pageInfo"></span>
+      <button id="next">Next</button>
+      <button id="refresh">Refresh</button>
+    </div>
+  </section>
+
+  <section id="tab-create" hidden>
+    <div class="card">
+      <h3>Create Meme Coin</h3>
+      <div class="hint">The creator must hold at least 1 NFT from the collection. The NFT contract must support both the ERC-721 interface (checked via ERC-165) and the ERC-721 Metadata interface. Only one project can be created for the same NFT contract every 10 days. The NFT name and total supply are entered by the creator; the protocol does not verify their accuracy.</div>
+
+      <label>NFT Contract Address <small>(Required)</small></label>
+      <input id="fNft" placeholder="0x..." autocomplete="off">
+      <div id="nftHint" class="hint"></div>
+
+      <label>NFT Name <small>(Required, ≤120 bytes)</small></label>
+      <input id="fNftName" data-max="120">
+      <div class="hint" data-count="fNftName"></div>
+
+      <label>NFT Total Supply (N) <small>(Required, 1–50,000)</small></label>
+      <input id="fN" type="number" min="1" max="50000" step="1">
+      <div id="supplyHint" class="hint"></div>
+
+      <label>Meme Coin Name <small>(Required, ≤51 bytes)</small></label>
+      <input id="fMemeName" data-max="51">
+      <div class="hint" data-count="fMemeName"></div>
+
+      <label>Meme Coin Symbol <small>(Required, ≤11 bytes)</small></label>
+      <input id="fSymbol" data-max="11">
+      <div class="hint" data-count="fSymbol"></div>
+
+      <label>Project Description <small>(Optional, ≤400 bytes)</small></label>
+      <textarea id="fDesc" data-max="400"></textarea>
+      <div class="hint" data-count="fDesc"></div>
+
+      <div class="hint">Total supply = N × 20,000,000, fixed forever: 50% goes to your wallet and 50% to the project Vault. After creating, we recommend a Meme Coin/ETH pool on <a href="https://app.uniswap.org/" target="_blank" rel="noopener">Uniswap</a> with at least 10% of total supply.</div>
+
+      <div class="actions"><button id="btnCreate" class="primary">Create</button></div>
+      <div id="createResult"></div>
+    </div>
+  </section>
+
+  <footer>
+    <p><strong>Twitter / X:</strong> <a target="_blank" rel="noopener" href="https://x.com/popbounddotfun">https://x.com/popbounddotfun</a></p>
+    <p><strong>Email:</strong> <a href="mailto:popbound.fun@gmail.com">popbound.fun@gmail.com</a></p>
+    <p><strong>POPBOUND.FUN — Connecting NFTs and Meme Coins.</strong></p>
+    <p class="sub">Static website · All data is read directly from the on-chain contract; no backend server is required.</p>
+  </footer>
+</div>
+
+<dialog id="swapDlg">
+  <div style="display:flex;justify-content:space-between;gap:8px">
+    <div>
+      <h3 id="swTitle" style="margin:0"></h3>
+      <div class="sub">1 NFT = 10,000,000 Meme Coins · No fees · 1–20 per transaction</div>
+    </div>
+    <button id="swClose">Close</button>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <div class="row"><span class="k">Vault Address</span><span class="v mono" id="swVault"></span></div>
+    <div class="row"><span class="k">NFTs Available in the Vault</span><span class="v" id="swCount"></span></div>
+    <div class="row"><span class="k">My Meme Coin Balance</span><span class="v" id="swBal">-</span></div>
+    <div class="row"><span class="k">Meme Coin Allowance for Vault</span><span class="v" id="swAllow">-</span></div>
+    <div class="row"><span class="k">Vault Approved for All My NFTs</span><span class="v" id="swApproved">-</span></div>
+  </div>
+  <div class="hint warn">Check the NFT contract address and Vault status yourself. NFTs within a project are interchangeable, so you may not get back the one you deposited. The fixed ratio is not a market price. <strong>Use only the Deposit button to add NFTs: an NFT sent straight to the Vault with transferFrom earns no Meme Coins and cannot be redeemed.</strong></div>
+  <div class="cols">
+    <div class="box">
+      <h4>NFT → Meme Coin (Deposit)</h4>
+      <div class="hint">Enter the token IDs to deposit, separated by commas or spaces (maximum 20). The Vault needs approval to transfer these NFTs; if any selected token is not approved, approval for the whole collection will be requested.</div>
+      <input id="swIds" placeholder="e.g. 1, 2, 3">
+      <div class="actions"><button id="btnDeposit" class="primary">Deposit NFTs</button></div>
+    </div>
+    <div class="box">
+      <h4>Meme Coin → NFT (Withdraw)</h4>
+      <div class="hint">Withdraw by quantity. The protocol withdraws NFTs from the end of the Vault array. If your allowance is insufficient, an approval request will be submitted first.</div>
+      <input id="swQty" type="number" min="1" max="20" step="1" placeholder="Quantity to withdraw (1–20)">
+      <div id="swNeed" class="hint"></div>
+      <div class="actions"><button id="btnWithdraw" class="primary">Withdraw NFTs</button></div>
+    </div>
+  </div>
+</dialog>
+
+<div id="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+<script>
+const CONFIG = {
+  // Update this address after redeploying MemeLaunchpad.
+  address: "0x9b4E70cfA508620163C0DB6d12c1071de93C354E".toLowerCase(),
+  chainId: 11155111,
+  chainIdHex: "0xaa36a7",
+  rpc: "https://ethereum-sepolia-rpc.publicnode.com",
+  explorer: "https://sepolia.etherscan.io",
+  pageSize: 10
+};
+
+const VIEW = "tuple(uint256 projectId,address nftAddress,string nftName,uint256 nftTotal,uint256 vaultNftCount,address memeAddress,string memeName,string memeSymbol,address vaultAddress,address creator,uint256 createdAt,string description)";
+const ABI_LAUNCHPAD = [
+  "function totalProjects() view returns (uint256)",
+  `function getProjectsDesc(uint256 offset,uint256 limit) view returns (${VIEW}[])`,
+  "function nextCreateTime(address nft) view returns (uint256)",
+  "function createMeme(address,string,uint256,string,string,string) returns (uint256,address,address)",
+  `event MemeCreated(uint256 indexed projectId,address indexed nft,address indexed creator,${VIEW} info)`
+];
+const ABI_VAULT = [
+  "function nftCount() view returns (uint256)",
+  "function deposit(uint256[] ids)",
+  "function withdraw(uint256 count)"
+];
+const ABI_ERC20 = [
+  "function balanceOf(address) view returns (uint256)",
+  "function allowance(address,address) view returns (uint256)",
+  "function approve(address,uint256) returns (bool)"
+];
+const ABI_ERC721 = [
+  "function supportsInterface(bytes4) view returns (bool)",
+  "function balanceOf(address) view returns (uint256)",
+  "function ownerOf(uint256) view returns (address)",
+  "function isApprovedForAll(address,address) view returns (bool)",
+  "function setApprovalForAll(address,bool)",
+  "function getApproved(uint256) view returns (address)"
+];
+const MEME_PER_NFT = ethers.parseUnits("10000000", 18);
+
+const $ = (s, r = document) => r.querySelector(s);
+const readProvider = new ethers.JsonRpcProvider(CONFIG.rpc, ethers.Network.from(CONFIG.chainId), { staticNetwork: ethers.Network.from(CONFIG.chainId) });
+const launchpadRead = new ethers.Contract(CONFIG.address, ABI_LAUNCHPAD, readProvider);
+let signer = null, account = null;
+
+function status(msg, type = "", keep = false) {
+  const el = $("#status");
+  el.textContent = msg;
+  el.className = type;
+  el.style.display = "block";
+  ($("#swapDlg").open ? $("#swapDlg") : document.body).append(el);
+  clearTimeout(status.t);
+  if (!keep) status.t = setTimeout(() => (el.style.display = "none"), type === "err" ? 8000 : 4000);
+}
+
+const ERR_IFACE = new ethers.Interface([
+  "error Reentrant()", "error OnlyFactory()", "error AlreadyInitialized()", "error InvalidCount()",
+  "error InsufficientMemeInVault()", "error MemeTransferFailed()", "error NotEnoughNftsInVault()",
+  "error InsufficientMemeBalance()", "error InsufficientMemeAllowance()", "error MemePaymentFailed()", "error UseDeposit()",
+  "error InvalidNftName()", "error InvalidMemeName()", "error InvalidMemeSymbol()", "error DescriptionTooLong()",
+  "error InvalidNftTotal()", "error ZeroNftAddress()", "error NftNotContract()", "error NotERC721()", "error NoMetadata()",
+  "error CreatorHoldsNoNft()", "error BalanceOfFailed()", "error CooldownActive(uint256 availableAt)", "error InvalidProjectId()",
+  "error ERC20InsufficientBalance(address sender,uint256 balance,uint256 needed)",
+  "error ERC20InsufficientAllowance(address spender,uint256 allowance,uint256 needed)",
+  "error ERC721InsufficientApproval(address operator,uint256 tokenId)",
+  "error ERC721NonexistentToken(uint256 tokenId)",
+  "error ERC721IncorrectOwner(address sender,uint256 tokenId,address owner)",
+  "error ERC721InvalidReceiver(address receiver)"
+]);
+const ERR_MSG = {
+  Reentrant: "Operation rejected by reentrancy protection. Please try again.",
+  OnlyFactory: "Only the launchpad contract can perform this operation.",
+  AlreadyInitialized: "This Vault has already been initialized.",
+  InvalidCount: "The quantity per transaction must be between 1 and 20.",
+  InsufficientMemeInVault: "The Vault does not have enough Meme Coins to pay for this deposit. The creator may have entered an N smaller than the actual NFT supply.",
+  MemeTransferFailed: "Meme Coin transfer failed.",
+  NotEnoughNftsInVault: "The Vault does not contain enough NFTs.",
+  InsufficientMemeBalance: "Your Meme Coin balance is insufficient.",
+  InsufficientMemeAllowance: "Your Meme Coin allowance for the Vault is insufficient.",
+  MemePaymentFailed: "Meme Coin payment failed.",
+  UseDeposit: "NFTs can only be added to the Vault through the deposit process.",
+  InvalidNftName: "NFT name is required and must not exceed 120 bytes.",
+  InvalidMemeName: "Meme Coin name is required and must not exceed 51 bytes.",
+  InvalidMemeSymbol: "Meme Coin symbol is required and must not exceed 11 bytes.",
+  DescriptionTooLong: "Project description must not exceed 400 bytes.",
+  InvalidNftTotal: "NFT total supply (N) must be between 1 and 50,000.",
+  ZeroNftAddress: "NFT contract address cannot be the zero address.",
+  NftNotContract: "The address is not a contract.",
+  NotERC721: "The contract does not support the ERC-721 interface (ERC-165 check failed).",
+  NoMetadata: "The contract does not support the ERC-721 Metadata interface.",
+  CreatorHoldsNoNft: "Your wallet does not hold an NFT from this collection. You cannot create this project.",
+  BalanceOfFailed: "Failed to read your NFT balance from this contract.",
+  CooldownActive: a => `This NFT contract is still in its cooldown period. You can create another project after ${new Date(Number(a[0]) * 1000).toLocaleString("en-US")}.`,
+  InvalidProjectId: "Invalid project ID.",
+  ERC20InsufficientBalance: "Insufficient Meme Coin balance.",
+  ERC20InsufficientAllowance: "Insufficient Meme Coin allowance.",
+  ERC721InsufficientApproval: "This NFT has not been approved for the Vault.",
+  ERC721NonexistentToken: "This token ID does not exist.",
+  ERC721IncorrectOwner: "This token ID is not owned by your wallet.",
+  ERC721InvalidReceiver: "Your wallet address cannot receive ERC-721 NFTs."
+};
+
+function revertData(e) {
+  const cands = [e?.data, e?.error?.data, e?.info?.error?.data, e?.info?.error?.data?.data, e?.error?.data?.data];
+  for (const d of cands) if (typeof d === "string" && /^0x[0-9a-fA-F]{8,}/.test(d)) return d;
+  return null;
+}
+function decodeRevert(e) {
+  const data = revertData(e);
+  if (!data) return null;
+  try {
+    const pe = ERR_IFACE.parseError(data);
+    if (pe) {
+      const m = ERR_MSG[pe.name];
+      if (m) return typeof m === "function" ? m(pe.args) : m;
+      if (pe.name === "Error") return String(pe.args[0]);
+      if (pe.name === "Panic") return "Contract execution error (Panic).";
+    }
+  } catch (_) {}
+  return `The contract rejected the operation (unknown error ${data.slice(0, 10)})`;
+}
+function errText(e) {
+  if (e && (e.code === "ACTION_REJECTED" || e.code === 4001)) return "You cancelled the operation.";
+  return decodeRevert(e) || (e && (e.reason || e.shortMessage || e.info?.error?.message || e.message)) || String(e);
+}
+async function busy(btn, fn) {
+  const old = btn.textContent;
+  btn.disabled = true;
+  try { await fn(); } catch (e) { console.error(e); status(errText(e), "err"); }
+  finally { btn.disabled = false; btn.textContent = old; }
+}
+function node(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function addrLink(addr) {
+  const a = node("a", "mono", addr);
+  a.href = `${CONFIG.explorer}/address/${ethers.getAddress(addr)}`;
+  a.target = "_blank";
+  a.rel = "noopener";
+  return a;
+}
+function row(k, valueNode) {
+  const r = node("div", "row");
+  const v = node("span", "v");
+  v.append(valueNode);
+  r.append(node("span", "k", k), v);
+  return r;
+}
+const bytesLen = s => new TextEncoder().encode(s).length;
+const fmtBig = (v) => {
+  const [i, d] = ethers.formatUnits(v, 18).replace(/\.0$/, "").split(".");
+  const intPart = i.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return d ? `${intPart}.${d}` : intPart;
+};
+
+async function ensureSepolia() {
+  const cid = await window.ethereum.request({ method: "eth_chainId" });
+  if (cid === CONFIG.chainIdHex) return;
+  try {
+    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CONFIG.chainIdHex }] });
+  } catch (e) {
+    if (e.code === 4902) {
+      await window.ethereum.request({
+        method: "wallet_addEthereumChain",
+        params: [{
+          chainId: CONFIG.chainIdHex,
+          chainName: "Sepolia",
+          nativeCurrency: { name: "Sepolia ETH", symbol: "ETH", decimals: 18 },
+          rpcUrls: [CONFIG.rpc],
+          blockExplorerUrls: [CONFIG.explorer]
+        }]
+      });
+    } else throw e;
+  }
+}
+async function connect() {
+  if (!window.ethereum) throw new Error("No wallet detected. Please install MetaMask or another browser wallet.");
+  await window.ethereum.request({ method: "eth_requestAccounts" });
+  await ensureSepolia();
+  signer = await new ethers.BrowserProvider(window.ethereum).getSigner();
+  account = await signer.getAddress();
+  $("#acct").textContent = account.slice(0, 6) + "..." + account.slice(-4);
+  $("#btnConnect").textContent = "Connected";
+  status("Wallet connected (Sepolia).", "ok");
+  checkCreateHint();
+  if ($("#swapDlg").open) refreshSwap();
+}
+async function needWallet() { if (!signer) await connect(); }
+
+let page = 0;
+async function loadList() {
+  const box = $("#list");
+  box.replaceChildren(node("div", "empty", "Loading..."));
+  try {
+    const total = Number(await launchpadRead.totalProjects());
+    const pages = Math.max(1, Math.ceil(total / CONFIG.pageSize));
+    if (page >= pages) page = pages - 1;
+    const list = total ? await launchpadRead.getProjectsDesc(page * CONFIG.pageSize, CONFIG.pageSize) : [];
+    $("#pageInfo").textContent = `Page ${page + 1} / ${pages} · Total ${total} projects`;
+    $("#prev").disabled = page <= 0;
+    $("#next").disabled = page >= pages - 1;
+    box.replaceChildren();
+    if (!list.length) {
+      box.append(node("div", "empty", "No projects yet. Go to “Create Meme Coin” to launch the first one."));
+      return;
+    }
+    list.forEach(p => box.append(projectCard(p)));
+  } catch (e) {
+    console.error(e);
+    box.replaceChildren(node("div", "empty", "Failed to load: " + errText(e)));
+  }
+}
+function projectCard(p) {
+  const c = node("div", "card");
+  const h = node("h3", "", `${p.memeName} (${p.memeSymbol})`);
+  h.append(node("span", "tag", `#${p.projectId}`));
+  c.append(h, node("div", "sub", `Linked NFT: ${p.nftName}`));
+
+  const g = node("div", "grid");
+  g.append(
+    row("NFT Contract Address", addrLink(p.nftAddress)),
+    row("NFT Name (entered by creator)", document.createTextNode(p.nftName)),
+    row("NFT Total Supply (N, entered by creator)", document.createTextNode(p.nftTotal.toString())),
+    row("NFTs Available in Vault", document.createTextNode(p.vaultNftCount.toString())),
+    row("Meme Coin Contract Address", addrLink(p.memeAddress)),
+    row("Meme Coin Name / Symbol", document.createTextNode(`${p.memeName} / ${p.memeSymbol}`)),
+    row("Vault Address", addrLink(p.vaultAddress)),
+    row("Creator", addrLink(p.creator)),
+    row("Creation Time", document.createTextNode(new Date(Number(p.createdAt) * 1000).toLocaleString("en-US"))),
+    row("Total Supply", document.createTextNode(fmtBig(p.nftTotal * 20000000n * 10n ** 18n)))
+  );
+  c.append(g);
+  if (p.description) c.append(node("div", "desc", p.description));
+  const act = node("div", "actions");
+  const b = node("button", "primary", "Exchange NFT ⇄ Meme Coin");
+  b.onclick = () => openSwap(p);
+  act.append(b);
+  c.append(act);
+  return c;
+}
+
+function updateCounters() {
+  document.querySelectorAll("[data-count]").forEach(h => {
+    const inp = $("#" + h.dataset.count), max = Number(inp.dataset.max), n = bytesLen(inp.value);
+    h.textContent = `${n} / ${max} bytes`;
+    h.className = "hint" + (n > max ? " err" : "");
+  });
+  const N = Number($("#fN").value);
+  $("#supplyHint").textContent = N >= 1 && N <= 50000
+    ? `Total supply: ${fmtBig(BigInt(N) * 20000000n * 10n ** 18n)}; 50% goes to the creator and 50% goes to the Vault`
+    : "";
+}
+let hintSeq = 0;
+async function checkCreateHint() {
+  const el = $("#nftHint"), addr = $("#fNft").value.trim(), seq = ++hintSeq;
+  el.textContent = "";
+  el.className = "hint";
+  if (!addr) return;
+  if (!ethers.isAddress(addr)) { el.textContent = "Invalid address format."; el.className = "hint err"; return; }
+  try {
+    if ((await readProvider.getCode(addr)) === "0x") {
+      if (seq === hintSeq) { el.textContent = "This address is not a contract."; el.className = "hint err"; }
+      return;
+    }
+    const nft = new ethers.Contract(addr, ABI_ERC721, readProvider);
+    const [is721, hasMeta, t] = await Promise.all([
+      nft.supportsInterface("0x80ac58cd").catch(() => false),
+      nft.supportsInterface("0x5b5e139f").catch(() => false),
+      launchpadRead.nextCreateTime(addr)
+    ]);
+    if (seq !== hintSeq) return;
+    if (!is721) { el.textContent = "This contract does not support the ERC-721 interface."; el.className = "hint err"; return; }
+    if (!hasMeta) { el.textContent = "This contract does not support the ERC-721 Metadata interface."; el.className = "hint err"; return; }
+    const nextTime = Number(t);
+    let msg = nextTime > 0
+      ? `This NFT contract is in its cooldown period. Another project can be created after ${new Date(nextTime * 1000).toLocaleString("en-US")}.`
+      : "This NFT contract is eligible for a new project.";
+    let cls = nextTime > 0 ? "hint err" : "hint ok";
+    if (account) {
+      const bal = await nft.balanceOf(account);
+      if (seq !== hintSeq) return;
+      if (bal === 0n) { msg += " Your wallet does not hold an NFT from this collection, so you cannot create a project."; cls = "hint err"; }
+      else msg += ` Your wallet holds ${bal} NFT(s).`;
+    }
+    el.textContent = msg;
+    el.className = cls;
+  } catch (e) {
+    if (seq === hintSeq) { el.textContent = "Unable to verify this NFT contract."; el.className = "hint warn"; }
+  }
+}
+async function createMeme() {
+  const nft = $("#fNft").value.trim(), nftName = $("#fNftName").value.trim(), N = $("#fN").value.trim(),
+        memeName = $("#fMemeName").value.trim(), symbol = $("#fSymbol").value.trim(), desc = $("#fDesc").value.trim();
+  if (!ethers.isAddress(nft)) throw new Error("Invalid NFT contract address.");
+  if (!nftName || bytesLen(nftName) > 120) throw new Error("NFT name is required and must not exceed 120 bytes.");
+  if (!/^\d+$/.test(N) || Number(N) < 1 || Number(N) > 50000) throw new Error("NFT total supply (N) must be an integer between 1 and 50,000.");
+  if (!memeName || bytesLen(memeName) > 51) throw new Error("Meme Coin name is required and must not exceed 51 bytes.");
+  if (!symbol || bytesLen(symbol) > 11) throw new Error("Meme Coin symbol is required and must not exceed 11 bytes.");
+  if (bytesLen(desc) > 400) throw new Error("Project description must not exceed 400 bytes.");
+  await needWallet();
+  const lp = new ethers.Contract(CONFIG.address, ABI_LAUNCHPAD, signer);
+  const args = [nft, nftName, BigInt(N), memeName, symbol, desc];
+  status("Simulating the transaction and checking requirements...", "", true);
+  await lp.createMeme.staticCall(...args);
+  status("Please confirm the transaction in your wallet...", "", true);
+  const tx = await lp.createMeme(...args);
+  status("Transaction submitted. Waiting for on-chain confirmation...", "", true);
+  const rc = await tx.wait();
+  let info = null;
+  for (const log of rc.logs) {
+    try { const ev = lp.interface.parseLog(log); if (ev && ev.name === "MemeCreated") info = ev.args.info; } catch (_) {}
+  }
+  status("Project created successfully!", "ok");
+  const res = $("#createResult");
+  res.replaceChildren();
+  const box = node("div", "result");
+  box.append(node("b", "", "Creation Successful"));
+  const g = node("div", "grid");
+  if (info) g.append(
+    row("Project ID", document.createTextNode("#" + info.projectId)),
+    row("Meme Coin Contract", addrLink(info.memeAddress)),
+    row("Vault Contract", addrLink(info.vaultAddress))
+  );
+  const txa = node("a", "mono", rc.hash);
+  txa.href = `${CONFIG.explorer}/tx/${rc.hash}`;
+  txa.target = "_blank";
+  txa.rel = "noopener";
+  g.append(row("Transaction Hash", txa));
+  box.append(g);
+  res.append(box);
+  page = 0;
+  loadList();
+}
+
+let cur = null;
+function openSwap(p) {
+  cur = { vault: p.vaultAddress, nft: p.nftAddress, meme: p.memeAddress };
+  $("#swTitle").textContent = `${p.memeName} (${p.memeSymbol}) ⇄ ${p.nftName}`;
+  $("#swVault").replaceChildren(addrLink(p.vaultAddress));
+  $("#swIds").value = "";
+  $("#swQty").value = "";
+  $("#swNeed").textContent = "";
+  $("#swapDlg").showModal();
+  refreshSwap();
+}
+async function refreshSwap() {
+  const p = cur;
+  if (!p) return;
+  try {
+    const count = await new ethers.Contract(p.vault, ABI_VAULT, readProvider).nftCount();
+    if (cur !== p) return;
+    $("#swCount").textContent = count.toString();
+    if (!account) {
+      ["swBal", "swAllow", "swApproved"].forEach(i => $("#" + i).textContent = "(Please connect your wallet first)");
+      return;
+    }
+    const meme = new ethers.Contract(p.meme, ABI_ERC20, readProvider);
+    const nft = new ethers.Contract(p.nft, ABI_ERC721, readProvider);
+    const [bal, al, ap] = await Promise.all([meme.balanceOf(account), meme.allowance(account, p.vault), nft.isApprovedForAll(account, p.vault)]);
+    if (cur !== p) return;
+    $("#swBal").textContent = fmtBig(bal);
+    $("#swAllow").textContent = fmtBig(al);
+    $("#swApproved").textContent = ap ? "Yes" : "No";
+  } catch (e) {
+    console.error(e);
+    if (cur === p) status("Failed to load exchange information: " + errText(e), "err");
+  }
+}
+async function doDeposit() {
+  const p = cur;
+  const raw = $("#swIds").value.split(/[\s,，]+/).filter(Boolean);
+  if (!raw.length || raw.length > 20) throw new Error("Enter between 1 and 20 token IDs.");
+  if (raw.some(x => !/^\d+$/.test(x))) throw new Error("Token IDs must be non-negative integers.");
+  const ids = raw.map(BigInt);
+  if (new Set(ids).size !== ids.length) throw new Error("Duplicate token IDs are not allowed.");
+  await needWallet();
+  const vaultMemeBal = await new ethers.Contract(p.meme, ABI_ERC20, readProvider).balanceOf(p.vault);
+  if (vaultMemeBal < MEME_PER_NFT * BigInt(ids.length)) {
+    throw new Error("The Vault does not have enough Meme Coins to pay for this deposit.");
+  }
+  const nft = new ethers.Contract(p.nft, ABI_ERC721, signer);
+  const owners = await Promise.all(ids.map(id => nft.ownerOf(id).catch(() => null)));
+  for (let i = 0; i < ids.length; i++) {
+    if (!owners[i]) throw new Error(`Token ID ${ids[i]} does not exist.`);
+    if (owners[i].toLowerCase() !== account.toLowerCase()) throw new Error(`Token ID ${ids[i]} is not owned by your wallet.`);
+  }
+  let needApproval = !(await nft.isApprovedForAll(account, p.vault));
+  if (needApproval) {
+    const approved = await Promise.all(ids.map(id => nft.getApproved(id)));
+    needApproval = approved.some(a => a.toLowerCase() !== p.vault.toLowerCase());
+  }
+  if (needApproval) {
+    status("Step 1: Approve the Vault to manage your NFTs in your wallet...", "", true);
+    await (await nft.setApprovalForAll(p.vault, true)).wait();
+  }
+  status("Please confirm the NFT deposit transaction in your wallet...", "", true);
+  const tx = await new ethers.Contract(p.vault, ABI_VAULT, signer).deposit(ids);
+  status("Waiting for on-chain confirmation...", "", true);
+  await tx.wait();
+  status(`Deposit successful. You received ${fmtBig(MEME_PER_NFT * BigInt(ids.length))} Meme Coins`, "ok");
+  if (cur === p) { $("#swIds").value = ""; refreshSwap(); }
+  loadList();
+}
+async function doWithdraw() {
+  const p = cur;
+  const q = $("#swQty").value.trim();
+  if (!/^\d+$/.test(q) || Number(q) < 1 || Number(q) > 20) throw new Error("Quantity must be an integer between 1 and 20.");
+  const count = BigInt(q), need = count * MEME_PER_NFT;
+  await needWallet();
+  if ((await new ethers.Contract(p.vault, ABI_VAULT, readProvider).nftCount()) < count) {
+    throw new Error("The Vault does not contain enough NFTs.");
+  }
+  const meme = new ethers.Contract(p.meme, ABI_ERC20, signer);
+  if ((await meme.balanceOf(account)) < need) throw new Error(`Insufficient Meme Coin balance. Required: ${fmtBig(need)}`);
+  if ((await meme.allowance(account, p.vault)) < need) {
+    status("Step 1: Approve the Vault to spend your Meme Coins in your wallet...", "", true);
+    await (await meme.approve(p.vault, need)).wait();
+  }
+  status("Please confirm the NFT withdrawal transaction in your wallet...", "", true);
+  const tx = await new ethers.Contract(p.vault, ABI_VAULT, signer).withdraw(count);
+  status("Waiting for on-chain confirmation...", "", true);
+  await tx.wait();
+  status(`Withdrawal successful. You received ${count} NFT${count > 1n ? "s" : ""}`, "ok");
+  if (cur === p) { $("#swQty").value = ""; refreshSwap(); }
+  loadList();
+}
+
+$("#contractLink").textContent = CONFIG.address;
+$("#contractLink").href = `${CONFIG.explorer}/address/${CONFIG.address}`;
+$("#btnConnect").onclick = e => busy(e.target, connect);
+$("#btnCreate").onclick = e => busy(e.target, createMeme);
+$("#btnDeposit").onclick = e => busy(e.target, doDeposit);
+$("#btnWithdraw").onclick = e => busy(e.target, doWithdraw);
+$("#swapDlg").addEventListener("close", () => document.body.append($("#status")));
+$("#swClose").onclick = () => $("#swapDlg").close();
+$("#prev").onclick = () => { page--; loadList(); };
+$("#next").onclick = () => { page++; loadList(); };
+$("#refresh").onclick = loadList;
+$("#fNft").addEventListener("change", checkCreateHint);
+$("#swQty").addEventListener("input", () => {
+  const q = $("#swQty").value;
+  $("#swNeed").textContent = /^\d+$/.test(q) && Number(q) > 0 ? `Amount due: ${fmtBig(BigInt(q) * MEME_PER_NFT)} Meme Coins` : "";
+});
+document.querySelectorAll("input[data-max],textarea[data-max],#fN").forEach(i => i.addEventListener("input", updateCounters));
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("active", x === b));
+  $("#tab-list").hidden = b.dataset.tab !== "list";
+  $("#tab-create").hidden = b.dataset.tab !== "create";
+  $("#tab-about").hidden = b.dataset.tab !== "about";
+});
+$("#btnLearn").onclick = () => { $('nav [data-tab="about"]').click(); $("#tab-about").scrollIntoView(); };
+if (window.ethereum) {
+  window.ethereum.on?.("accountsChanged", () => location.reload());
+  window.ethereum.on?.("chainChanged", () => location.reload());
+}
+updateCounters();
+loadList();
+</script>
+</body>
+</html>
